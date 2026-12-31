@@ -64,7 +64,7 @@ long int aesd_ioctl(struct file *filp, unsigned int cmd, long unsigned int arg) 
 	struct aesd_dev *dev;
 	dev = filp->private_data;
 
-	if (!cmd | !buf) {
+	if (!cmd | !arg) {
 		return -EINVAL;
 	}
 	switch(cmd) {

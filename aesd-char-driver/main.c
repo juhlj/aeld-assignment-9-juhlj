@@ -58,7 +58,12 @@ int aesd_release(struct inode *inode, struct file *filp)
    PDEBUG("release");
     return 0;
 }
-int aesd_ioctl(struct file *filp, unsigned long cmd, char __user *buf) {
+int aesd_ioctl(struct file *filp, unsigned int cmd, long unsigned int arg) {
+	struct aesd_seekto *aesd_seek;
+	int retval = -ENOTTY;
+	struct aesd_dev *dev;
+	dev = filp->private_data;
+
 	if (!cmd | !buf) {
 		return -EINVAL;
 	}
@@ -66,10 +71,10 @@ int aesd_ioctl(struct file *filp, unsigned long cmd, char __user *buf) {
 		case AESD_IOC_MAGIC:
 			break;
 		default:
-			return -EINVAL;
+			return retval;
 	}
-
-
+	return retval;
+	
 }
 loff_t aesd_llseek(struct file *filp, loff_t offset, int whence) {
 	loff_t size_buf;

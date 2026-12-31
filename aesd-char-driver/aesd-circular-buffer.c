@@ -84,7 +84,16 @@ void aesd_circular_buffer_add_entry(struct aesd_circular_buffer *buffer, const s
     */
 
 }
+loff_t aesd_circular_buffer_total_size(struct aesd_circular_buffer *buffer)  {
+	uint8_t index;
+	struct aesd_buffer_entry *entry;
+	loff_t size = 0;
+	AESD_CIRCULAR_BUFFER_FOREACH(entry, buffer, index) {
+		entry->buffptr ? (size += entry->size) : (size);
+	};
+	return size;
 
+}
 /**
 * Initializes the circular buffer described by @param buffer to an empty struct
 */

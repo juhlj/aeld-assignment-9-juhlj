@@ -17,7 +17,7 @@
 #include <sys/ioctl.h>
 #include <stdint.h>
 #endif
-
+#define AESDCHAR_SEEK_STRING "AESDCHAR_IOCSEEKTO"
 /**
  * A structure to be passed by IOCTL from user space to kernel space, describing the type
  * of seek performed on the aesdchar driver

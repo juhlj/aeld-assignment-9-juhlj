@@ -58,7 +58,7 @@ int aesd_release(struct inode *inode, struct file *filp)
    PDEBUG("release");
     return 0;
 }
-int aesd_ioctl(struct file *filp, unsigned int cmd, long unsigned int arg) {
+long int aesd_ioctl(struct file *filp, unsigned int cmd, long unsigned int arg) {
 	struct aesd_seekto *aesd_seek;
 	int retval = -ENOTTY;
 	struct aesd_dev *dev;

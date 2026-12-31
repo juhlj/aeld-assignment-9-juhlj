@@ -30,6 +30,7 @@
 #include "linux/slab.h"
 #include "linux/stddef.h"
 #include "linux/uaccess.h"
+#include "aesd_ioctl.h"
 int aesd_major =   0; // use dynamic major
 int aesd_minor =   0;
 struct aesd_dev dev_aesd;
@@ -57,7 +58,40 @@ int aesd_release(struct inode *inode, struct file *filp)
    PDEBUG("release");
     return 0;
 }
+int aesd_ioctl(struct file *filp, unsigned long cmd, char __user *buf) {
+	if (!cmd | !buf) {
+		return -EINVAL;
+	}
+	switch(cmd) {
+		case AESD_IOC_MAGIC:
+			break;
+		default:
+			return -EINVAL;
+	}
 
+
+}
+loff_t aesd_llseek(struct file *filp, loff_t offset, int whence) {
+	loff_t size_buf;
+	struct aesd_dev *dev;
+	loff_t retval;
+
+	dev = filp->private_data;
+	if (mutex_lock_interruptible(&dev->lock) == -EINTR) { 
+		return -EINTR;
+	}
+	if (!(size_buf = aesd_circular_buffer_total_size(&dev->circular_buff))) { 
+		retval = size_buf;
+		goto out;	
+	};
+	retval = fixed_size_llseek(filp, offset, whence, size_buf);
+		if (retval == -EINVAL) {
+			goto out;
+		}
+out:
+	mutex_unlock(&dev->lock);
+	return retval;
+}
 ssize_t aesd_read(struct file *filp, char __user *buf, size_t count,
                 loff_t *f_pos)
 {
@@ -143,12 +177,14 @@ ssize_t aesd_write(struct file *filp, const char __user *buf, size_t count,
 	}
 	if (!(entry->buffptr)) {
 		if (!(entry->buffptr = kzalloc(count, GFP_KERNEL))) { 
-			return -ENOMEM;	
+			retval = -ENOMEM;	
+			goto out_mutex;
 		};
 	}
     if (entry->size) {
 	if (!(entry->buffptr = krealloc(entry->buffptr, count + entry->size, GFP_KERNEL))) {
-		return -ENOMEM;
+		retval = -ENOMEM;
+		goto out_mutex;
 	}
     }
     cpy_len = strncpy_from_user(entry->buffptr + entry->size, buf, count);
@@ -170,7 +206,7 @@ ssize_t aesd_write(struct file *filp, const char __user *buf, size_t count,
 out:
     
     kfree(entry->buffptr);
-
+out_mutex:
     entry->buffptr = NULL;
     entry->size = 0;
     mutex_unlock(&dev->lock);
@@ -183,6 +219,8 @@ struct file_operations aesd_fops = {
     .write =    aesd_write,
     .open =     aesd_open,
     .release =  aesd_release,
+    .unlocked_ioctl = aesd_ioctl,
+    .llseek = aesd_llseek
 };
 
 static int aesd_setup_cdev(struct aesd_dev *dev)

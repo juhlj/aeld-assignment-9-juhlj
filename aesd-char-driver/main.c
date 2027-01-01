@@ -91,9 +91,9 @@ long int aesd_ioctl(struct file *filp, unsigned int cmd, long unsigned int arg) 
 					}
 				}
 				if (!aesd_seek.write_cmd) {
-					aesd_seek.write_cmd_offset < dev->circular_buff.entry[dev->circular_buff.out_offs].size ? (filp->f_pos = aesd_seek.write_cmd_offset) : pos = -EINVAL ;
+					aesd_seek.write_cmd_offset < dev->circular_buff.entry[dev->circular_buff.out_offs].size ? (filp->f_pos = aesd_seek.write_cmd_offset) : (pos = -EINVAL) ;
 				} else {
-					aesd_seek.write_cmd_offset < off ? (filp->f_pos = pos + aesd_seek.write_cmd_offset) : pos = -EINVAL ;
+					aesd_seek.write_cmd_offset < off ? (filp->f_pos = pos + aesd_seek.write_cmd_offset) : (pos = -EINVAL) ;
 				}
 				retval = pos;
 				goto out;

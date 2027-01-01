@@ -80,7 +80,7 @@ long int aesd_ioctl(struct file *filp, unsigned int cmd, long unsigned int arg) 
 			}
 			if (aesd_seek.write_cmd < AESDCHAR_MAX_WRITE_OPERATIONS_SUPPORTED)  {
 
-				for (int i = 0;i =< aesd_seek.write_cmd;i++) {
+				for (int i = 0;i <= aesd_seek.write_cmd;i++) {
 					index = (i + dev->circular_buff.out_offs) % AESDCHAR_MAX_WRITE_OPERATIONS_SUPPORTED;
 
 					if (dev->circular_buff.entry[index].buffptr) {

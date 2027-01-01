@@ -59,20 +59,50 @@ int aesd_release(struct inode *inode, struct file *filp)
     return 0;
 }
 long int aesd_ioctl(struct file *filp, unsigned int cmd, long unsigned int arg) {
-	struct aesd_seekto *aesd_seek;
+	struct aesd_seekto aesd_seek;
 	int retval = -ENOTTY;
 	struct aesd_dev *dev;
+	uint8_t index;
+	loff_t off, pos = 0;
 	dev = filp->private_data;
 
 	if (!cmd | !arg) {
 		return -EINVAL;
 	}
+	if (mutex_lock_interruptible(&dev->lock) == -EINTR) { 
+		return -EINTR;	
+	}
 	switch(cmd) {
 		case AESD_IOC_MAGIC:
+			if (copy_from_user(&aesd_seek, (void *)arg, sizeof(struct aesd_seekto))) {
+				retval = -EFAULT;
+				goto out;
+			}
+			if (aesd_seek.write_cmd < AESDCHAR_MAX_WRITE_OPERATIONS_SUPPORTED)  {
+				for (int i = 0;i < aesd_seek.write_cmd;i++) {
+					index = (i + dev->circular_buff.out_offs) % AESDCHAR_MAX_WRITE_OPERATIONS_SUPPORTED;
+
+					if (dev->circular_buff.entry[index].buffptr) {
+						off = dev->circular_buff.entry[index].size;
+						pos += dev->circular_buff.entry[index].size;
+					} else {
+						break;
+					}
+				}
+
+				aesd_seek.write_cmd_offset < off ? (filp->f_pos = pos + aesd_seek.write_cmd_offset) : (filp->f_pos = pos) ;
+				retval = pos;
+				goto out;
+			} else {
+				retval = -EINVAL;
+				goto out;
+			}
 			break;
 		default:
-			return retval;
+			break;
 	}
+out:
+	mutex_unlock(&dev->lock);
 	return retval;
 	
 }
@@ -99,7 +129,7 @@ out:
 }
 ssize_t aesd_read(struct file *filp, char __user *buf, size_t count,
                 loff_t *f_pos)
-{
+	{
 
     struct aesd_buffer_entry *entry;
     ssize_t entry_offset, retval = 0;

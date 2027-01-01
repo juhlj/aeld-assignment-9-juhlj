@@ -59,6 +59,7 @@ int aesd_release(struct inode *inode, struct file *filp)
     return 0;
 }
 long int aesd_ioctl(struct file *filp, unsigned int cmd, long unsigned int arg) {
+	int i = 0;
 	struct aesd_seekto aesd_seek;
 	int retval = -ENOTTY;
 	struct aesd_dev *dev;
@@ -79,10 +80,9 @@ long int aesd_ioctl(struct file *filp, unsigned int cmd, long unsigned int arg) 
 				goto out;
 			}
 			if (aesd_seek.write_cmd < AESDCHAR_MAX_WRITE_OPERATIONS_SUPPORTED)  {
-
-				for (int i = 0;i <= aesd_seek.write_cmd;i++) {
+					
+				for (int i = 0;i < aesd_seek.write_cmd;i++) {
 					index = (i + dev->circular_buff.out_offs) % AESDCHAR_MAX_WRITE_OPERATIONS_SUPPORTED;
-
 					if (dev->circular_buff.entry[index].buffptr) {
 						off = dev->circular_buff.entry[index].size;
 						pos += dev->circular_buff.entry[index].size;
@@ -90,8 +90,11 @@ long int aesd_ioctl(struct file *filp, unsigned int cmd, long unsigned int arg) 
 						break;
 					}
 				}
-				
-				aesd_seek.write_cmd_offset < off ? (filp->f_pos = pos + aesd_seek.write_cmd_offset) : (filp->f_pos = pos) ;
+				if (!aesd_seek.write_cmd) {
+					aesd_seek.write_cmd_offset < dev->circular_buff.entry[dev->circular_buff.out_offs].size ? (filp->f_pos = aesd_seek.write_cmd_offset) : pos = -EINVAL ;
+				} else {
+					aesd_seek.write_cmd_offset < off ? (filp->f_pos = pos + aesd_seek.write_cmd_offset) : pos = -EINVAL ;
+				}
 				retval = pos;
 				goto out;
 			} else {

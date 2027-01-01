@@ -79,7 +79,8 @@ long int aesd_ioctl(struct file *filp, unsigned int cmd, long unsigned int arg) 
 				goto out;
 			}
 			if (aesd_seek.write_cmd < AESDCHAR_MAX_WRITE_OPERATIONS_SUPPORTED)  {
-				for (int i = 0;i < aesd_seek.write_cmd;i++) {
+
+				for (int i = 0;i =< aesd_seek.write_cmd;i++) {
 					index = (i + dev->circular_buff.out_offs) % AESDCHAR_MAX_WRITE_OPERATIONS_SUPPORTED;
 
 					if (dev->circular_buff.entry[index].buffptr) {
@@ -89,7 +90,7 @@ long int aesd_ioctl(struct file *filp, unsigned int cmd, long unsigned int arg) 
 						break;
 					}
 				}
-
+				
 				aesd_seek.write_cmd_offset < off ? (filp->f_pos = pos + aesd_seek.write_cmd_offset) : (filp->f_pos = pos) ;
 				retval = pos;
 				goto out;
